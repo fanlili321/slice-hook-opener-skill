@@ -1,0 +1,6 @@
+.DS_Store
+scripts/hook_render
+*.mp4
+*.jpg
+*.png
+__pycache__/
