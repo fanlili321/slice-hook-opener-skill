@@ -26,6 +26,7 @@ scripts/hook_render.swift        横竖版渲染器源码（海军蓝主题、RE
 scripts/build.sh                 一键编译脚本（生成 scripts/hook_render）
 scripts/inspect_clip.swift       素材巡检脚本（封面帧 + 10s 人脸/PPT 拼图）
 scripts/dump_qc_sheets.swift     质检脚本（过渡逐帧拼图 + 第 7 秒名片放大特写）
+scripts/cross_review.sh          全自动跨 AI 交叉复核脚本（agent-cast / claude / codex / gemini）
 ```
 
 ## 同事安装与首次编译
@@ -39,3 +40,4 @@ scripts/dump_qc_sheets.swift     质检脚本（过渡逐帧拼图 + 第 7 秒�
    chmod +x scripts/build.sh && ./scripts/build.sh
    ```
    编译完成后即可在对话中说「读一下视频群里的消息，剪辑一下王磊说的那个视频」或「给 213X 期切片加开头」。
+4. **全自动跨 AI 复核说明**：若本机已安装其他 AI 命令行工具（`claude`、`codex`、`gemini`）或 `agent-cast`，第 7 步会通过 `scripts/cross_review.sh` 自动调用异模型看图复核并完成最多 2 轮自动返工，无需人工转告（首次调用时授权一次「始终允许」即可全程无人值守）；若同事电脑仅装了单个 AI，会自动降级为无上下文独立子代理审查，不会报错中断。

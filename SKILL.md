@@ -19,10 +19,10 @@ description: >-
 - **本地 ASR 与音量波形工具**（任选本机已安装路径）：
   - `$HOME/.gemini/config/plugins/migrated-settings/skills/切片视频剪辑/tools/{asr_all.py,rms}`
   - `$HOME/.claude/skills/切片视频剪辑/tools/{asr_all.py,rms}`
-- **本 skill 渲染器与脚本**：`scripts/hook_render`（源码 `scripts/hook_render.swift`；首次使用若无二进制则先运行 `scripts/build.sh` 编译）、`scripts/inspect_clip.swift`、`scripts/dump_qc_sheets.swift`
+- **本 skill 渲染器与脚本**：`scripts/hook_render`（源码 `scripts/hook_render.swift`；首次使用若无二进制则先运行 `scripts/build.sh` 编译）、`scripts/inspect_clip.swift`、`scripts/dump_qc_sheets.swift`、`scripts/cross_review.sh`（自动跨 AI 看图复核脚本）
 
 > **沙箱与 CLI 铁律**：
-> - `lark-cli`、`hook_render`、`asr_all.py`、`rms` 及调用 AVFoundation 的 Swift 脚本均需 `BypassSandbox: true`。
+> - `lark-cli`、`hook_render`、`asr_all.py`、`rms`、`scripts/cross_review.sh`（调用本机 `agent-cast`/`claude`/`codex`）及调用 AVFoundation 的 Swift 脚本均需 `BypassSandbox: true`（首次授权点“始终允许”后即可全程无人值守）。
 > - `lark-cli drive +download` / `+upload` 必须先 `cd` 到目标目录，传相对路径 `./<filename>`。
 > - `lark-cli im +messages-send` 含 `<at>` 时**必须用 `--text`**（禁用 `--markdown`），发完立刻回读验证。
 
@@ -95,26 +95,29 @@ description: >-
 3. **第 7 秒名片放大特写**（`credit_closeup_v.png` & `credit_closeup_h.png`）：无小灰点、四边无方块硬边、书封上清晰可读。
 4. **竖版 PPT 抽查**（若正片含 PPT）：抽查 1 帧 PPT＋字幕，确认海军蓝底＋金线＋透明字幕无黑边。
 
-### 第 7 步：独立 AI 交叉复核（人工确认前必跑，不绑定固定模型）
-为了避免剪辑 AI 的“预期偏差”，在上传发给用户确认前，**自动选择另一位独立复核者**对真实质检图与波形数据做只读挑刺审查。
+### 第 7 步：独立 AI 交叉复核（全自动交互，无需人工传话）
+为了避免剪辑 AI 的“预期偏差”，在上传发给用户确认前，**由主助手自动在后台调用另一位独立复核者**对真实质检图与波形数据做只读挑刺审查——无需用户手动转告或复制粘贴。
 
-1. **自动探测与选择复核者（按优先级降级，兼容不同同事电脑环境）**：
-   - **第一优先（`agent-cast`）**：若本机装有 `agent-cast`，先跑 `cast.py show`（未初始化时先跑 `cast.py setup`）扫描本机已安装的其他 AI 助手，自动选取**与当前主助手不同模型家族、且支持看图**的助手（调用时带 `--me <自身名>` 防调到自己）。
-   - **第二优先（其他本地 CLI）**：若未装 `agent-cast`，探测本机已安装且与当前主助手不同的 AI CLI（如 `claude`、`codex`、`gemini` 等），以只读方式传入质检素材复核。
-   - **第三兜底（独立新上下文子代理）**：若同事电脑仅装了当前这一种 AI，或外部 AI 超时/额度不足，则自动降级为**零作者上下文的独立只读子代理**（只给质检图片、数值与核查清单，以陌生质检员视角独立审查），不阻塞出片。
-   - **透明标注**：无论走哪一档，必须在第 8 步汇报中明确写明本次实际复核方式（例如「跨模型复核（Claude）」「跨模型复核（Codex）」「独立新上下文复核」「外部复核超时，仅完成自检」）。
-2. **必须递交的真实核查包（禁止只传文字摘要）**：
-   - 选定开头句原文、原片起止秒数、成片总时长、`rms` 句末 20ms 波形输出；
-   - 封面后第 1 帧（`qc_v/start_03_0.100s.png`、`qc_h/start_03_0.100s.png`）；
-   - 过渡段逐帧拼图（`trans_sheet_v.jpg`、`trans_sheet_h.jpg`）；
-   - 第 7 秒右下角名片放大特写（`credit_closeup_v.png`、`credit_closeup_h.png`）；
-   - 若正片含 PPT，附 1 帧竖版 PPT＋字幕截图。
-3. **复核边界（只审 6 类客观硬伤，不推翻定稿方案）**：
-   - 直接套用 [references/spec_and_pitfalls.md](./references/spec_and_pitfalls.md) 第四节的「标准复核提示词模板」。
-   - 仅核查：① 封面闪帧/首帧残留字；② 选句红线/非纯人脸/前 15 秒内；③ 尾音吞字或 >0.1s 静音拖尾；④ 过渡淡出字幕残留或淡入画面接缝/断臂/焦段跳变；⑤ 名片中心灰点/方块硬边/模糊或压字幕；⑥ 横竖版时长或规格不一致。
-   - 明确禁止复核 AI 重新讨论已定稿配色、字号、REC 框样式或主观选句偏好。
-4. **自动返工上限**：
-   - 复核发现客观硬伤 → 自动修复并重出（文件名顺延 `-v2`/`-v3`）→ 重新跑第 6 步质检并交复核 AI 复验；
+1. **写入真实核查包（禁止只传文字摘要）**：
+   - 将以下内容按 [references/spec_and_pitfalls.md](./references/spec_and_pitfalls.md) 第四节的「标准复核提示词模板」写入 `$WORK_DIR/review_prompt.md`（图片均使用**绝对路径**，让复核 AI 直接 `Read` 看图）：
+     - 选定开头句原文、原片起止秒数、成片总时长、`rms` 句末 20ms 波形输出；
+     - 封面后第 1 帧（`qc_v/start_03_0.100s.png`、`qc_h/start_03_0.100s.png`）；
+     - 过渡段逐帧拼图（`trans_sheet_v.jpg`、`trans_sheet_h.jpg`）；
+     - 第 7 秒右下角名片放大特写（`credit_closeup_v.png`、`credit_closeup_h.png`）；
+     - 若正片含 PPT，附 1 帧竖版 PPT＋字幕截图。
+2. **后台自动调用复核脚本（不绑定固定模型，兼容不同同事电脑）**：
+   - 主助手**无需请用户转告**，直接以 `BypassSandbox: true` 执行：
+     ```bash
+     bash <skill_dir>/scripts/cross_review.sh "$WORK_DIR" "$WORK_DIR/review_prompt.md" --me <自身模型家族: gemini|claude|codex>
+     ```
+   - 脚本自动按三级优先级调度并排除自身：
+     - **第一优先（`agent-cast`）**：若本机装有 `agent-cast`，未初始化时自动 `setup`，调用其他模型家族的只读助手看图复核；
+     - **第二优先（其他本地 CLI）**：自动探测本机 `claude` / `codex` / `gemini`（跳过 `--me` 自身），以只读模式传入 `$WORK_DIR` 与提示词文件直接看图；
+     - **第三兜底（独立新上下文子代理）**：若退出码为 `10`（`NO_EXTERNAL_AI_FOUND`）或外部调用超时/失败，自动降级为**零作者上下文的独立只读子代理**审查，不阻塞出片。
+   - **复核边界（只审 6 类客观硬伤，不推翻定稿方案）**：① 封面闪帧/首帧残留字；② 选句红线/非纯人脸/前 15 秒内；③ 尾音吞字或 >0.1s 静音拖尾；④ 过渡淡出字幕残留或淡入画面接缝/断臂/焦段跳变；⑤ 名片中心灰点/方块硬边/模糊或压字幕；⑥ 横竖版时长或规格不一致。
+3. **自动处理复核结果（最多 2 轮无人值守返工）**：
+   - 返回 `PASS` → 进入第 8 步上传交付，汇报中明确写明实际复核方（如 `[REVIEWER: claude]` / `agent-cast` / `独立新上下文复核` / `外部复核失败，仅完成自检`）；
+   - 返回客观硬伤 → 主助手自动核实、修改参数/代码、重出 `-v2`/`-v3`、重跑第 6 步质检，并再次调用 `cross_review.sh` 复验；
    - **最多自动返工 2 轮**；若 2 轮后仍有分歧或未解决项，停止循环，把成片与复核 AI 的原始意见一并呈报给用户拍板。
 
 ### 第 8 步：上传云盘 → 用户确认 → 按指令发复核/发群
