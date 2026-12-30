@@ -146,7 +146,7 @@ for cli in "${CANDIDATES[@]}"; do
   if [[ -n "$SELF_CLI" && "$cli" == "$SELF_CLI" ]]; then
     continue
   fi
-  if ! command -v "$cli" >/dev/null 2>&1; then
+  if [[ "$cli" != "codex" ]] && ! command -v "$cli" >/dev/null 2>&1; then
     continue
   fi
 
@@ -164,12 +164,27 @@ for cli in "${CANDIDATES[@]}"; do
       fi
       ;;
     codex)
-      CMD_DESC="codex exec --sandbox read-only -C \"$WORK_DIR\" - < \"$PROMPT_FILE\""
+      CODEX_BIN=""
+      if [[ -x "/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex" ]]; then
+        CODEX_BIN="/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex"
+      elif command -v codex >/dev/null 2>&1; then
+        CODEX_BIN="$(command -v codex)"
+      fi
+      if [[ -z "$CODEX_BIN" ]]; then
+        continue
+      fi
+      IMAGE_ARGS=()
+      while IFS= read -r img; do
+        if [[ -n "$img" && -f "$img" ]]; then
+          IMAGE_ARGS+=(-i "$img")
+        fi
+      done < <(grep -oE '/[^[:space:]`"'\''<>)]+\.(png|jpg|jpeg|webp)' "$PROMPT_FILE" 2>/dev/null | sort -u || true)
+      CMD_DESC="$CODEX_BIN exec --skip-git-repo-check --sandbox read-only -c approval_policy=\"never\" -C \"$WORK_DIR\" ${IMAGE_ARGS[*]} - < \"$PROMPT_FILE\""
       if [[ "$DRY_RUN" -eq 1 ]]; then
         echo "[DRY-RUN] mode=direct reviewer=codex cmd=$CMD_DESC"
         exit 0
       fi
-      if codex exec --sandbox read-only -C "$WORK_DIR" - < "$PROMPT_FILE"; then
+      if "$CODEX_BIN" exec --skip-git-repo-check --sandbox read-only -c approval_policy="never" -C "$WORK_DIR" "${IMAGE_ARGS[@]}" - < "$PROMPT_FILE"; then
         echo ""
         echo "[REVIEWER: codex]"
         exit 0
