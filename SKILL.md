@@ -14,7 +14,7 @@ description: >-
 
 - **群发与监听统一使用「直播小助理」机器人**（**严禁**以范丽丽个人身份发群，**严禁**混用默认 user profile 的 `open_id`）：
   - App ID：`cli_a94b5144b1381cb3`
-  - 本地 profile：`live-poster-bot`（命令统一带 `--profile live-poster-bot --as bot`）
+  - **profile 自动匹配**：`scripts/bot_publish.py` 会按 App ID `cli_a94b5144b1381cb3` 从 `lark-cli profile list` 自动匹配本机配置名（如本机为 `live-poster-bot`、公用机为 `直播小助手`；也支持 `--profile` 或环境变量 `SLICE_BOT_PROFILE` 覆盖），**严禁写死 profile 名**
   - 机器人自身 `member_id`：`ou_f73cae707ad02cee867b88b7b8b82b3c`
 - **固定群 `chat_id` 与「直播小助理」应用专属 `open_id`**：
   - **226视频群（每日发布群）**：`oc_722ff82a533718487c15ada838e0884b`
@@ -29,12 +29,13 @@ description: >-
 - **本地 ASR 与音量波形工具**（任选本机已安装路径）：
   - `$HOME/.gemini/config/plugins/migrated-settings/skills/切片视频剪辑/tools/{asr_all.py,rms}`
   - `$HOME/.claude/skills/切片视频剪辑/tools/{asr_all.py,rms}`
+  - `$HOME/.agents/skills/live-video-editor/tools/{asr_all.py,rms}`
 - **本 skill 渲染器与脚本**：`scripts/hook_render`（源码 `scripts/hook_render.swift`；首次使用若无二进制则先运行 `scripts/build.sh` 编译）、`scripts/inspect_clip.swift`、`scripts/dump_qc_sheets.swift`、`scripts/cross_review.sh`（自动跨 AI 看图复核脚本）、`scripts/bot_publish.py`（直播小助理发复核＋监测回复 OK 自动发 226 视频群脚本）
 
 > **沙箱与 CLI 铁律**：
 > - `lark-cli`、`hook_render`、`asr_all.py`、`rms`、`scripts/cross_review.sh`、`scripts/bot_publish.py` 及调用 AVFoundation 的 Swift 脚本均需 `BypassSandbox: true`（首次授权点“始终允许”后即可全程无人值守）。
 > - `lark-cli drive +download` / `+upload` 必须先 `cd` 到目标目录，传相对路径 `./<filename>`（使用 `--as user`）。
-> - 所有群发与群消息监听一律走 `scripts/bot_publish.py`（内部强制 `--profile live-poster-bot --as bot`、`--msg-type post` + 真实 `at` 标签），发完自动回读核验 `sender.sender_type == "app"`。
+> - 所有群发与群监听一律走 `scripts/bot_publish.py`（内部按 App ID `cli_a94b5144b1381cb3` 自动解析 profile、`--as bot`、`--msg-type post` + 真实 `at` 标签），发完自动回读核验 `sender.sender_type == "app"`。
 
 ---
 

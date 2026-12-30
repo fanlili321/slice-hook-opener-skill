@@ -8,8 +8,9 @@ slice-hook-opener 机器人发布与复核监听脚本（统一使用「直播�
   check-and-publish 轮询内容小分队，监测到汤爱学/范丽丽回复 OK/没问题 后自动发 226 视频群 @王磊
   publish-now       直接由「直播小助理」按固定模板发 226 视频群 @王磊（防重复 + 发后回读核验）
 
-所有群消息均强制使用 --profile live-poster-bot --as bot（App ID: cli_a94b5144b1381cb3）
-与该应用专属 open_id，严禁混用默认 user profile 的 open_id。
+所有群消息均按 App ID (cli_a94b5144b1381cb3) 从 lark-cli profile list 自动匹配本机配置名
+（如本机 live-poster-bot、公用机「直播小助手」），统一使用 --as bot 与该应用专属 open_id，
+严禁混用默认 user profile 的 open_id。
 """
 import argparse
 import datetime as dt
@@ -20,10 +21,11 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from typing import Optional
 
-BOT_PROFILE = "live-poster-bot"
 BOT_APP_ID = "cli_a94b5144b1381cb3"
 BOT_MEMBER_ID = "ou_f73cae707ad02cee867b88b7b8b82b3c"
+_RESOLVED_PROFILE: Optional[str] = None
 
 CHAT_REVIEW = "oc_d49775cef6a606b893cdec743875be02"   # 内容小分队
 CHAT_VIDEO = "oc_722ff82a533718487c15ada838e0884b"    # 226视频群
@@ -51,12 +53,47 @@ def find_lark_cli() -> str:
     ):
         if os.path.isfile(cand) and os.access(cand, os.X_OK):
             return cand
-    raise RuntimeError("未找到 lark-cli，请先安装并配置 live-poster-bot profile")
+    raise RuntimeError("未找到 lark-cli，请先安装并配置直播小助理机器人 profile（App ID: cli_a94b5144b1381cb3）")
+
+
+def resolve_bot_profile(explicit: Optional[str] = None) -> str:
+    """按 App ID 自动从 `lark-cli profile list` 解析本机机器人配置名（并缓存）。"""
+    global _RESOLVED_PROFILE
+    if explicit:
+        _RESOLVED_PROFILE = explicit
+        return explicit
+    env_p = os.environ.get("SLICE_BOT_PROFILE", "").strip()
+    if env_p:
+        _RESOLVED_PROFILE = env_p
+        return env_p
+    if _RESOLVED_PROFILE:
+        return _RESOLVED_PROFILE
+
+    cli = find_lark_cli()
+    res = subprocess.run([cli, "profile", "list"], capture_output=True, text=True, check=False)
+    out = res.stdout.strip()
+    if res.returncode != 0:
+        raise RuntimeError(f"lark-cli profile list 失败 (rc={res.returncode}): {res.stderr.strip() or out}")
+    idx = out.find("[")
+    if idx < 0:
+        raise RuntimeError(f"lark-cli profile list 输出非 JSON 列表: {out}")
+    profiles = json.loads(out[idx:])
+    for item in profiles:
+        if item.get("appId") == BOT_APP_ID or item.get("app_id") == BOT_APP_ID:
+            name = item.get("name", "")
+            if name:
+                _RESOLVED_PROFILE = name
+                return name
+    raise RuntimeError(
+        f"在 `lark-cli profile list` 中未找到 App ID 为 {BOT_APP_ID} 的直播小助理机器人配置，"
+        f"请先配置后再运行（或通过 --profile / SLICE_BOT_PROFILE 指定）。"
+    )
 
 
 def run_lark(args: list[str]) -> dict:
     cli = find_lark_cli()
-    cmd = [cli, "--profile", BOT_PROFILE, *args]
+    profile = resolve_bot_profile()
+    cmd = [cli, "--profile", profile, *args]
     res = subprocess.run(cmd, capture_output=True, text=True, check=False)
     out = res.stdout.strip()
     if res.returncode != 0:
@@ -166,8 +203,9 @@ def state_path(state_dir: str, episode: str) -> Path:
 
 def send_post(chat_id: str, mention_id: str, mention_name: str, body: str, dry_run: bool) -> tuple[str, str]:
     content = build_post_content(mention_id, mention_name, body)
+    profile = resolve_bot_profile()
     if dry_run:
-        print(f"[DRY-RUN] chat={chat_id} profile={BOT_PROFILE} as=bot mention=@{mention_name}({mention_id})")
+        print(f"[DRY-RUN] chat={chat_id} profile={profile} as=bot mention=@{mention_name}({mention_id})")
         print(body)
         return "DRY_RUN_MSG_ID", dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     resp = run_lark([
@@ -239,7 +277,7 @@ def cmd_check_and_publish(args: argparse.Namespace) -> None:
     data = run_lark(["im", "+chat-messages-list", "--as", "bot", "--chat-id", CHAT_REVIEW, "--page-size", "30", "--format", "json"])
     msgs = data.get("data", {}).get("messages", [])
     if not waiting:
-        print(f"OK no waiting_review tasks (read {len(msgs)} msgs from 内容小分队 via {BOT_PROFILE})")
+        print(f"OK no waiting_review tasks (read {len(msgs)} msgs from 内容小分队 via {resolve_bot_profile()})")
         return
 
     # 按时间升序处理回复
@@ -364,6 +402,7 @@ def add_common_clip_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("--hook-dur", default="")
     p.add_argument("--body-only", action="store_true")
     p.add_argument("--state-dir", default=DEFAULT_STATE_DIR)
+    p.add_argument("--profile", default=None, help="可选：显式指定机器人 profile 名，默认按 App ID 自动匹配")
     p.add_argument("--force", action="store_true")
     p.add_argument("--dry-run", action="store_true")
 
@@ -378,6 +417,7 @@ def main() -> None:
 
     p_chk = sub.add_parser("check-and-publish")
     p_chk.add_argument("--state-dir", default=DEFAULT_STATE_DIR)
+    p_chk.add_argument("--profile", default=None, help="可选：显式指定机器人 profile 名，默认按 App ID 自动匹配")
     p_chk.add_argument("--dry-run", action="store_true")
     p_chk.set_defaults(func=cmd_check_and_publish)
 
@@ -386,6 +426,8 @@ def main() -> None:
     p_pub.set_defaults(func=cmd_publish_now)
 
     args = ap.parse_args()
+    if getattr(args, "profile", None):
+        resolve_bot_profile(args.profile)
     args.func(args)
 
 

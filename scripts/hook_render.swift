@@ -127,7 +127,7 @@ func makeVerticalHeadline(_ text: String, outW: Int, outH: Int, bandTopY: CGFloa
     let lines = wrapHeadline(text, maxCharsPerLine: 8)
     let maxW = CGFloat(outW) - 100.0
     var em: CGFloat = lines.count == 1 ? 116.0 : 108.0
-    let tcolor = NSColor(cgColor: CGColor(colorSpace: dev, components: [250/255, 244/255, 198/255, 1])!)!
+    let tcolor = NSColor(cgColor: CGColor(colorSpace: dev, components: [250.0/255, 244.0/255, 198.0/255, 1])!)!
     // Auto-shrink em so widest line fits maxW
     while em > 56 {
         let tf = NSFont(name: "SourceHanSansCN-Bold", size: em) ?? NSFont.boldSystemFont(ofSize: em)
@@ -143,7 +143,7 @@ func makeVerticalHeadline(_ text: String, outW: Int, outH: Int, bandTopY: CGFloa
     let pitch = em * 1.28
     let inkBottomAnchor: CGFloat = recMode ? (bandTopY - 135.0) : (bandTopY - 28.0) // leave clean room for REC bar when recMode
     let whiteCol = NSColor(cgColor: CGColor(colorSpace: dev, components: [1, 1, 1, 1])!)!
-    let goldCol = NSColor(cgColor: CGColor(colorSpace: dev, components: [250/255, 214/255, 106/255, 1])!)!
+    let goldCol = NSColor(cgColor: CGColor(colorSpace: dev, components: [250.0/255, 214.0/255, 106.0/255, 1])!)!
     var res: [LayerImg] = []
     let n = lines.count
     for (i, l) in lines.enumerated() {
@@ -179,7 +179,7 @@ func makeHorizontalHeadline(_ text: String, outW: Int, outH: Int) -> LayerImg? {
     let clean = text.replacingOccurrences(of: "|", with: " ")
     let em: CGFloat = 38.0
     let tf = NSFont(name: "SourceHanSansCN-Bold", size: em) ?? NSFont.boldSystemFont(ofSize: em)
-    let tcolor = NSColor(cgColor: CGColor(colorSpace: dev, components: [250/255, 244/255, 198/255, 1])!)!
+    let tcolor = NSColor(cgColor: CGColor(colorSpace: dev, components: [250.0/255, 244.0/255, 198.0/255, 1])!)!
     let ct = CTLineCreateWithAttributedString(NSAttributedString(string: clean, attributes: [.font: tf, .foregroundColor: tcolor]))
     let ink = CTLineGetBoundsWithOptions(ct, .useGlyphPathBounds)
     let padX: CGFloat = 28, padY: CGFloat = 10
@@ -191,10 +191,10 @@ func makeHorizontalHeadline(_ text: String, outW: Int, outH: Int) -> LayerImg? {
                       bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
     c.setAllowsAntialiasing(true)
     drawRoundedRect(c, rect: CGRect(x: 0, y: 0, width: iw, height: ih), radius: 12)
-    c.setFillColor(CGColor(colorSpace: dev, components: [16/255, 18/255, 24/255, 0.78])!)
+    c.setFillColor(CGColor(colorSpace: dev, components: [16.0/255, 18.0/255, 24.0/255, 0.78])!)
     c.fillPath()
     drawRoundedRect(c, rect: CGRect(x: 12, y: 10, width: accentW, height: ih - 20), radius: 3.5)
-    c.setFillColor(CGColor(colorSpace: dev, components: [235/255, 188/255, 96/255, 1.0])!)
+    c.setFillColor(CGColor(colorSpace: dev, components: [235.0/255, 188.0/255, 96.0/255, 1.0])!)
     c.fillPath()
     c.textPosition = CGPoint(x: 12 + accentW + 14 - ink.origin.x, y: padY - ink.origin.y)
     CTLineDraw(ct, c)
@@ -227,7 +227,7 @@ func makeIdentityBadge(_ text: String, mode: String, outW: Int, outH: Int, bandT
     c.setFillColor(CGColor(colorSpace: dev, components: [0, 0, 0, 0.56])!)
     c.fillPath()
     drawRoundedRect(c, rect: CGRect(x: 14, y: padY * 0.75, width: barW, height: ih - padY * 1.5), radius: barW / 2.0)
-    c.setFillColor(CGColor(colorSpace: dev, components: [235/255, 188/255, 96/255, 1.0])!)
+    c.setFillColor(CGColor(colorSpace: dev, components: [235.0/255, 188.0/255, 96.0/255, 1.0])!)
     c.fillPath()
     c.textPosition = CGPoint(x: 14 + barW + 10 - ink.origin.x, y: padY - ink.origin.y)
     CTLineDraw(ct, c)
@@ -256,7 +256,7 @@ func makeLowerRightCredit(_ spec: String, mode: String, outW: Int, outH: Int, ba
     let f1 = NSFont(name: "SourceHanSansCN-Bold", size: em1) ?? NSFont.boldSystemFont(ofSize: em1)
     let f2 = NSFont(name: "SourceHanSansCN-Regular", size: em2) ?? NSFont.systemFont(ofSize: em2, weight: .regular)
     let c1 = NSColor(cgColor: CGColor(colorSpace: dev, components: [1, 1, 1, 0.98])!)!
-    let c2 = NSColor(cgColor: CGColor(colorSpace: dev, components: [246/255, 232/255, 196/255, 0.96])!)!
+    let c2 = NSColor(cgColor: CGColor(colorSpace: dev, components: [246.0/255, 232.0/255, 196.0/255, 0.96])!)!
     let ct1 = CTLineCreateWithAttributedString(NSAttributedString(string: line1, attributes: [.font: f1, .foregroundColor: c1]))
     let ink1 = CTLineGetBoundsWithOptions(ct1, .useGlyphPathBounds)
     let ct2 = line2.isEmpty ? nil : CTLineCreateWithAttributedString(NSAttributedString(string: line2, attributes: [.font: f2, .foregroundColor: c2]))
@@ -296,7 +296,7 @@ func makeLowerRightCredit(_ spec: String, mode: String, outW: Int, outH: Int, ba
     c.setShadow(offset: CGSize(width: 0, height: -2), blur: 10,
                 color: CGColor(colorSpace: dev, components: [0, 0, 0, 0.90])!)
     let barX = fadeX + textW + barGap
-    c.setFillColor(CGColor(colorSpace: dev, components: [238/255, 198/255, 114/255, 0.96])!)
+    c.setFillColor(CGColor(colorSpace: dev, components: [238.0/255, 198.0/255, 114.0/255, 0.96])!)
     c.fill(CGRect(x: barX, y: fadeY + 2, width: barW, height: textH - 4))
     let y1 = fadeY + (line2.isEmpty ? 0 : (ink2.height + gap)) - ink1.origin.y
     c.textPosition = CGPoint(x: barX - barGap - ink1.width - ink1.origin.x, y: y1)
@@ -332,8 +332,8 @@ func makeQuestionCard(_ text: String, mode: String, outW: Int, outH: Int) -> Lay
     let bodyEm: CGFloat = (mode == "v") ? 54.0 : 44.0
     let tagFont = NSFont(name: "SourceHanSansCN-Bold", size: tagEm) ?? NSFont.boldSystemFont(ofSize: tagEm)
     let bodyFont = NSFont(name: "SourceHanSansCN-Bold", size: bodyEm) ?? NSFont.boldSystemFont(ofSize: bodyEm)
-    let tagColor = NSColor(cgColor: CGColor(colorSpace: dev, components: [168/255, 102/255, 16/255, 1])!)!
-    let bodyColor = NSColor(cgColor: CGColor(colorSpace: dev, components: [28/255, 32/255, 38/255, 1])!)!
+    let tagColor = NSColor(cgColor: CGColor(colorSpace: dev, components: [168.0/255, 102.0/255, 16.0/255, 1])!)!
+    let bodyColor = NSColor(cgColor: CGColor(colorSpace: dev, components: [28.0/255, 32.0/255, 38.0/255, 1])!)!
 
     let tagCT = CTLineCreateWithAttributedString(NSAttributedString(string: "观众提问", attributes: [.font: tagFont, .foregroundColor: tagColor]))
     let tagInk = CTLineGetBoundsWithOptions(tagCT, .useGlyphPathBounds)
@@ -374,7 +374,7 @@ func makeQuestionCard(_ text: String, mode: String, outW: Int, outH: Int) -> Lay
     let tagPillX = shadowPad + padX
     let tagPillY = shadowPad + boxH - padY - tagH
     drawRoundedRect(c, rect: CGRect(x: tagPillX, y: tagPillY, width: tagPillW, height: tagH), radius: 10)
-    c.setFillColor(CGColor(colorSpace: dev, components: [252/255, 240/255, 214/255, 1])!)
+    c.setFillColor(CGColor(colorSpace: dev, components: [252.0/255, 240.0/255, 214.0/255, 1])!)
     c.fillPath()
     c.textPosition = CGPoint(x: tagPillX + 15 - tagInk.origin.x,
                              y: tagPillY + (tagH - tagInk.height) / 2.0 - tagInk.origin.y)
@@ -796,9 +796,9 @@ func makeNavyBgImage() -> CGImage {
                       space: dev, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
     c.setAllowsAntialiasing(true)
     let gradColors = [
-        CGColor(colorSpace: dev, components: [16/255, 34/255, 64/255, 1])!,
-        CGColor(colorSpace: dev, components: [30/255, 58/255, 102/255, 1])!,
-        CGColor(colorSpace: dev, components: [14/255, 30/255, 58/255, 1])!
+        CGColor(colorSpace: dev, components: [16.0/255, 34.0/255, 64.0/255, 1])!,
+        CGColor(colorSpace: dev, components: [30.0/255, 58.0/255, 102.0/255, 1])!,
+        CGColor(colorSpace: dev, components: [14.0/255, 30.0/255, 58.0/255, 1])!
     ] as CFArray
     let grad = CGGradient(colorsSpace: dev, colors: gradColors, locations: [0.0, 0.52, 1.0])!
     c.drawLinearGradient(grad, start: CGPoint(x: CGFloat(OUTW)/2, y: CGFloat(OUTH)), end: CGPoint(x: CGFloat(OUTW)/2, y: 0), options: [])
@@ -813,8 +813,8 @@ func makeNavyBgImage() -> CGImage {
         let lines = wrapHeadline(headline, maxCharsPerLine: 9)
         let maxW = CGFloat(OUTW) - 100.0
         var em: CGFloat = 94.0
-        let wCol = NSColor(cgColor: CGColor(colorSpace: dev, components: [248/255, 250/255, 252/255, 0.98])!)!
-        let warmG = NSColor(cgColor: CGColor(colorSpace: dev, components: [246/255, 212/255, 126/255, 1])!)!
+        let wCol = NSColor(cgColor: CGColor(colorSpace: dev, components: [248.0/255, 250.0/255, 252.0/255, 0.98])!)!
+        let warmG = NSColor(cgColor: CGColor(colorSpace: dev, components: [246.0/255, 212.0/255, 126.0/255, 1])!)!
         while em > 56 {
             let tf = NSFont(name: "SourceHanSansCN-Bold", size: em) ?? NSFont.boldSystemFont(ofSize: em)
             var widest: CGFloat = 0
@@ -844,7 +844,7 @@ func makeNavyBgImage() -> CGImage {
 let navyBgImg: CGImage? = (navyTheme && mode == "v") ? makeNavyBgImage() : nil
 
 func drawNavyHairlines(_ c: CGContext) {
-    c.setFillColor(CGColor(colorSpace: dev, components: [218/255, 188/255, 124/255, 0.50])!)
+    c.setFillColor(CGColor(colorSpace: dev, components: [218.0/255, 188.0/255, 124.0/255, 0.50])!)
     c.fill(CGRect(x: 0, y: vBandCG.maxY, width: CGFloat(OUTW), height: 2))
     c.fill(CGRect(x: 0, y: vBandCG.minY - 2, width: CGFloat(OUTW), height: 2))
 }
@@ -1041,7 +1041,7 @@ func drawRecOverlay(_ c: CGContext, localT: Double, alpha: CGFloat) {
             c.setFillColor(CGColor(colorSpace: dev, components: [0, 0, 0, 0.56])!)
             c.fillPath()
             if dotOn {
-                c.setFillColor(CGColor(colorSpace: dev, components: [242/255, 68/255, 56/255, 1])!)
+                c.setFillColor(CGColor(colorSpace: dev, components: [242.0/255, 68.0/255, 56.0/255, 1])!)
                 c.fillEllipse(in: CGRect(x: leftPillX + 16.0, y: pillY + (pillH - dotD) / 2.0, width: dotD, height: dotD))
             }
             c.textPosition = CGPoint(x: leftPillX + 16.0 + dotD + 12.0 - recInk.origin.x,
@@ -1051,7 +1051,7 @@ func drawRecOverlay(_ c: CGContext, localT: Double, alpha: CGFloat) {
             let barY = box.maxY + 42.0
             let leftX: CGFloat = 56.0
             if dotOn {
-                c.setFillColor(CGColor(colorSpace: dev, components: [242/255, 68/255, 56/255, 1])!)
+                c.setFillColor(CGColor(colorSpace: dev, components: [242.0/255, 68.0/255, 56.0/255, 1])!)
                 c.fillEllipse(in: CGRect(x: leftX, y: barY + (recInk.height - dotD) / 2.0, width: dotD, height: dotD))
             }
             c.textPosition = CGPoint(x: leftX + dotD + 16.0 - recInk.origin.x, y: barY - recInk.origin.y)
@@ -1072,7 +1072,7 @@ func drawRecOverlay(_ c: CGContext, localT: Double, alpha: CGFloat) {
         c.setFillColor(CGColor(colorSpace: dev, components: [0, 0, 0, 0.52])!)
         c.fillPath()
         if dotOn {
-            c.setFillColor(CGColor(colorSpace: dev, components: [242/255, 68/255, 56/255, 1])!)
+            c.setFillColor(CGColor(colorSpace: dev, components: [242.0/255, 68.0/255, 56.0/255, 1])!)
             c.fillEllipse(in: CGRect(x: leftPillX + 18.0, y: pillY + (pillH - dotD) / 2.0, width: dotD, height: dotD))
         }
         c.textPosition = CGPoint(x: leftPillX + 18.0 + dotD + 14.0 - recInk.origin.x,

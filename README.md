@@ -13,7 +13,7 @@
 5. 并行渲染横竖版成片（竖版海军蓝渐变＋去页眉＋94px 标题＋无损透明抠底字幕；横版原画＋居中闪烁白框）
 6. 强制逐帧质检（封面后第 1 帧、过渡段逐帧拼图、第 7 秒名片放大特写、可选 PPT 抽帧）
 7. **独立 AI 交叉复核**（不绑定固定模型：优先直调本机原生看图 CLI / `agent-cast` → 兜底独立新上下文子代理；只审 6 类客观硬伤，发现问题自动修改重出并再次复核，直至复核 AI 确认无硬伤 `PASS` 为止）
-8. 上传云盘后由「**直播小助理**」机器人（`live-poster-bot`）发内容小分队 `@汤爱学` 人工复核并记录待放行状态
+8. 上传云盘后由「**直播小助理**」机器人（按 App ID `cli_a94b5144b1381cb3` 自动匹配本机 profile）发内容小分队 `@汤爱学` 人工复核并记录待放行状态
 9. 定时监测内容小分队：一旦汤爱学（或范丽丽）回复 `OK` / `没问题`，自动由「直播小助理」按固定话术发 **226视频群 `@王磊`** 上线（有修改意见则拦截并回流修改）
 
 不负责：从零写切片脚本（走 `切片脚本`）、切分原始音频（走 `音频切分`）、从零剪辑正片（走 `切片视频剪辑`）。
@@ -33,7 +33,7 @@ scripts/bot_publish.py           「直播小助理」发内容小分队复核�
 
 ## 同事安装与首次编译
 
-1. **前置依赖**：macOS、Swift 命令行工具（`swiftc`）、`lark-cli`（已登录），以及已有 `切片视频剪辑` skill 里的 `tools/asr_all.py` 与 `tools/rms`。
+1. **前置依赖**：macOS、Swift 命令行工具（`swiftc`，已兼容 Swift 5.8.1+）、`lark-cli`（已登录），以及已有 `切片视频剪辑` / `live-video-editor` skill 里的 `tools/asr_all.py` 与 `tools/rms`（例如 `~/.agents/skills/live-video-editor/tools/`）。
 2. **克隆到本地 skill 目录**（任选其一，或用软链接共享）：
    - Antigravity / Gemini：`git clone https://github.com/fanlili321/slice-hook-opener-skill.git ~/.gemini/config/skills/slice-hook-opener`
    - Claude Code：`git clone https://github.com/fanlili321/slice-hook-opener-skill.git ~/.claude/skills/slice-hook-opener`
@@ -43,4 +43,4 @@ scripts/bot_publish.py           「直播小助理」发内容小分队复核�
    ```
    编译完成后即可在对话中说「读一下视频群里的消息，剪辑一下王磊说的那个视频」或「给 213X 期切片加开头」。
 4. **全自动跨 AI 复核说明**：若本机已安装其他 AI 命令行工具（`claude`、`codex`、`gemini`）或 `agent-cast`，第 7 步会通过 `scripts/cross_review.sh` 自动调用异模型看图复核；发现客观硬伤自动修改重出并再次复核，直至复核 AI 确认无硬伤（`PASS`）为止，无需人工转告（首次调用时授权一次「始终允许」即可全程无人值守）；若电脑仅装了单个 AI，会自动降级为无上下文独立子代理审查，不会报错中断。
-5. **公用电脑配置说明（机器人发群与自动监听）**：需在 `lark-cli` 配置好 `live-poster-bot` profile（App ID `cli_a94b5144b1381cb3`，「直播小助理」机器人），并给公用电脑加一条每 5 分钟执行一次的定时任务：`python3 <skill_dir>/scripts/bot_publish.py check-and-publish`，即可实现汤爱学回复 `OK` 后自动发 226 视频群 `@王磊`。
+5. **公用电脑配置说明（机器人发群与自动监听）**：需在 `lark-cli` 配置好 App ID 为 `cli_a94b5144b1381cb3` 的「直播小助理」机器人（配置名不限，如 `live-poster-bot` 或 `直播小助手`，`bot_publish.py` 会按 App ID 自动识别），并给公用电脑加一条每 5 分钟执行一次的定时任务：`python3 <skill_dir>/scripts/bot_publish.py check-and-publish`，即可实现汤爱学回复 `OK` 后自动发 226 视频群 `@王磊`。*(注：开启定时任务前请确认只在一台机器启用，避免重复发群。)*
